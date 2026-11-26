@@ -14,12 +14,20 @@ class Login {
   });
 
   factory Login.fromJson(Map<String, dynamic> obj) {
+    bool hasDataMap = obj['data'] != null && obj['data'] is Map<String, dynamic>;
+    Map<String, dynamic>? dataMap = hasDataMap ? obj['data'] : null;
+    Map<String, dynamic>? userMap = (dataMap != null && dataMap['user'] is Map<String, dynamic>)
+        ? dataMap['user']
+        : null;
+
     return Login(
       code: obj['code'],
       status: obj['status'],
-      token: obj['data']['token'],
-      userID: obj['data']['user']['id'],
-      userEmail: obj['data']['user']['email'],
+      token: dataMap?['token'],
+      userID: userMap?['id'] is int
+          ? userMap!['id']
+          : int.tryParse(userMap?['id']?.toString() ?? ''),
+      userEmail: userMap?['email'],
     );
   }
 }

@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:tokokita/bloc/login_bloc.dart';
+import 'package:tokokita/helpers/user_info.dart';
+import 'package:tokokita/ui/produk_page.dart';
 import 'package:tokokita/ui/registrasi_page.dart';
+import 'package:tokokita/widget/warning_dialog.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
@@ -32,7 +36,7 @@ class _LoginPageState extends State<LoginPage> {
                 _passwordTextField(),
                 _buttonLogin(),
                 const SizedBox(height: 30),
-                _menuRegistrasi(),
+                _menuRegistrasi()
               ],
             ),
           ),
@@ -44,7 +48,7 @@ class _LoginPageState extends State<LoginPage> {
   // textbox email
   Widget _emailTextField() {
     return TextFormField(
-      decoration: const InputDecoration(labelText: 'Email'),
+      decoration: const InputDecoration(labelText: "Email"),
       keyboardType: TextInputType.emailAddress,
       controller: _emailTextboxController,
       validator: (value) {
@@ -59,13 +63,13 @@ class _LoginPageState extends State<LoginPage> {
   // textbox password
   Widget _passwordTextField() {
     return TextFormField(
-      decoration: const InputDecoration(labelText: 'Password'),
+      decoration: const InputDecoration(labelText: "Password"),
       keyboardType: TextInputType.text,
       obscureText: true,
       controller: _passwordTextboxController,
       validator: (value) {
         if (value!.isEmpty) {
-          return 'Password harus diisi';
+          return "Password harus diisi";
         }
         return null;
       },
@@ -75,19 +79,75 @@ class _LoginPageState extends State<LoginPage> {
   // tombol login
   Widget _buttonLogin() {
     return ElevatedButton(
-      child: const Text('Login'),
+      child: const Text("Login"),
       onPressed: () {
         var validate = _formKey.currentState!.validate();
+
+        if (validate) {
+          if (!_isLoading) _submit();
+        }
       },
     );
   }
 
-  // menu untuk membuka halaman registrasi
+  void _submit() {
+    _formKey.currentState!.save();
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    LoginBloc.login(
+      email: _emailTextboxController.text,
+      password: _passwordTextboxController.text,
+    ).then((value) async {
+      if (value.status == true && value.token != null && value.userID != null) {
+        await UserInfo().setToken(value.token.toString());
+        await UserInfo().setUserID(int.parse(value.userID.toString()));
+
+        if (!mounted) return;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const ProdukPage(),
+          ),
+        );
+      } else {
+        if (!mounted) return;
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (BuildContext context) => const WarningDialog(
+            description: "Login gagal, silahkan coba lagi",
+          ),
+        );
+      }
+    }, onError: (error) {
+      print(error);
+
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (BuildContext context) => const WarningDialog(
+          description: "Login gagal, silahkan coba lagi",
+        ),
+      );
+    }).whenComplete(() {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    });
+  }
+
+  // menu ke halaman registrasi
   Widget _menuRegistrasi() {
     return Center(
       child: InkWell(
         child: const Text(
-          'Registrasi',
+          "Registrasi",
           style: TextStyle(color: Colors.blue),
         ),
         onTap: () {
